@@ -477,6 +477,14 @@ input[type="date"].input, input[type="datetime-local"].input { line-height: 44px
   color: var(--muted);
   font-weight: 800;
 }
+.ex-avatar.pic {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2) url("../art/thumbs.webp") no-repeat;
+}
 .ex-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ex-row-name { font-size: 16px; font-weight: 600; }
 .ex-row-sub { font-size: 13px; color: var(--muted); }
@@ -493,6 +501,41 @@ input[type="date"].input, input[type="datetime-local"].input { line-height: 44px
 }
 .ex-check svg { width: 16px; height: 16px; stroke-width: 3; }
 .ex-row.selected .ex-check { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+/* ---------- exercise pictures ---------- */
+
+.art { margin: 12px 0; }
+.art button { padding: 0; border: 0; color: var(--text); background: var(--surface-2); }
+.art-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 270px;
+  --h: 250px;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.art-img { display: block; flex: none; width: min(100%, calc(var(--h) * var(--r))); aspect-ratio: var(--r); background-repeat: no-repeat; }
+.art-play { position: absolute; right: 12px; bottom: 12px; line-height: 0; color: var(--muted); }
+.art-play svg { width: 28px; height: 28px; }
+.art-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 8px; }
+.art .art-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 104px;
+  --h: 92px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.art .art-step.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.art-step small { position: absolute; top: 5px; left: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.hint a { color: var(--accent); }
 
 /* ---------- live workout ---------- */
 

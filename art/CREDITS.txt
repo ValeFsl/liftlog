@@ -1,0 +1,13 @@
+Exercise pictures in this folder
+
+The drawings are adapted from:
+- Everkinetic, https://github.com/everkinetic/data
+- Workout Guide by Bryl Lim, https://github.com/bryllim/workout-guide (builds on Everkinetic)
+- GymMane by InlitX, https://github.com/InlitX/GymMane (kettlebell drawings and further tracings)
+
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes made for LiftLog: colours and line weight changed, frames reordered or combined into new
+picture sets, equipment added in some pictures, converted to WebP. The pictures in this folder are
+shared under the same license.

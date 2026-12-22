@@ -4,7 +4,7 @@
 // Only a changed sw.js tells the phone that new files exist.
 // Your training data is NOT stored here and is never deleted by an update.
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CACHE = `liftlog-${VERSION}`;
 
 // Every file of the app. If you add a file, add it here too.
@@ -14,6 +14,8 @@ const FILES = [
   './manifest.webmanifest',
   './css/app.css',
   './js/app.js',
+  './js/art.js',
+  './js/art-data.js',
   './js/backup.js',
   './js/calc.js',
   './js/charts.js',
@@ -34,6 +36,17 @@ const FILES = [
   './js/ui.js',
   './js/util.js',
   './js/workout.js',
+  './art/thumbs.webp',
+  './art/pack-01.json',
+  './art/pack-02.json',
+  './art/pack-03.json',
+  './art/pack-04.json',
+  './art/pack-05.json',
+  './art/pack-06.json',
+  './art/pack-07.json',
+  './art/pack-08.json',
+  './art/pack-09.json',
+  './art/pack-10.json',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

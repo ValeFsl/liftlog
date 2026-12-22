@@ -4,6 +4,7 @@
 //   - the routine editor (mode 'routine': target weight/reps, no checkboxes/RPE)
 // It edits `model.exercises` in place and calls opts.onChange(kind) after every change.
 
+import { avatar, hasArt, openArtSheet } from './art.js';
 import { getExercise, getRestFor, setExPref } from './store.js';
 import { TYPES, REQUIRED, SET_TYPES, SUPERSET_COLORS, REST_OPTIONS, RPE_VALUES, FIELD_LABELS, PR_LABELS } from './constants.js';
 import { esc, uid, parseNum, numToInput, fmtClock, fmtRest, fmtNum } from './util.js';
@@ -135,6 +136,7 @@ export function createEditor(container, model, opts) {
     return `
       <section class="ex-card ${ss ? 'in-ss' : ''}" data-ex="${ex.uid}" ${ss ? `style="--ss:${ss.color}"` : ''}>
         <div class="ex-head">
+          ${hasArt(info.id) ? avatar(info, 'button', 'type="button" data-act="pictures" aria-label="Show pictures"') : ''}
           <div class="ex-title">
             <div class="ex-name ${info.deleted ? 'muted' : ''}">${esc(info.name)}</div>
             ${ss ? `<div class="ss-tag">Superset ${ss.letter}</div>` : ''}
@@ -192,6 +194,7 @@ export function createEditor(container, model, opts) {
     const type = getExercise(ex.exerciseId).type;
     const fields = TYPES[type].fields;
     switch (btn.dataset.act) {
+      case 'pictures': openArtSheet(getExercise(ex.exerciseId)); return;
       case 'check': {
         if (!s.done) {
           const i = ex.sets.indexOf(s);

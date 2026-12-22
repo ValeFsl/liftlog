@@ -5,6 +5,7 @@ import { TYPES, PR_METRICS, PR_LABELS, REST_OPTIONS, SET_TYPES } from './constan
 import { exerciseUsage, exerciseRecords, exerciseSeries, exerciseSessions, chartMetrics, fmtMetric, fmtSet } from './calc.js';
 import { renderChart, segmented, RANGES, filterRange } from './charts.js';
 import { exerciseRow, filterBar, filterExercises, openExerciseForm } from './picker.js';
+import { artHtml, mountArt } from './art.js';
 import { topbar, bindBack } from './workout.js';
 import { go, back, refresh } from './nav.js';
 import { ICONS, icon, actionSheet, confirmDialog, toast } from './ui.js';
@@ -71,6 +72,7 @@ export function renderExerciseDetail(view, params) {
         <span class="chip on">${esc(ex.primary)}</span>
         ${(ex.secondary || []).map((m) => `<span class="chip">${esc(m)}</span>`).join('')}
       </div>
+      ${artHtml(id)}
       <div class="info-list">
         <div><span>Equipment</span><b>${esc(ex.equipment)}</b></div>
         <div><span>Type</span><b>${esc(TYPES[type]?.label || type)}</b></div>
@@ -80,6 +82,7 @@ export function renderExerciseDetail(view, params) {
       <div class="ed-body"></div>
     </div>`;
   bindBack(view, '/exercises');
+  const stopArt = mountArt(view);
 
   const body = view.querySelector('.ed-body');
   const drawSummary = () => {
@@ -92,7 +95,7 @@ export function renderExerciseDetail(view, params) {
       <div class="stat-grid">${recHtml}</div>
       <div class="section-title">Progress</div>
       <div class="card chart-card">
-        ${segmented('metric', metrics.map(([k, l]) => [k, l]), detailState.metric)}
+        <div class="seg-scroll">${segmented('metric', metrics.map(([k, l]) => [k, l]), detailState.metric)}</div>
         <div class="chart-box"></div>
         ${segmented('range', RANGES, detailState.range)}
       </div>
@@ -161,4 +164,5 @@ export function renderExerciseDetail(view, params) {
     }
   });
   draw();
+  return stopArt;
 }

@@ -5,12 +5,13 @@ import { MUSCLES, EQUIPMENT, TYPES } from './constants.js';
 import { recentExerciseIds, exerciseUsage } from './calc.js';
 import { esc } from './util.js';
 import { openModal, icon, toast } from './ui.js';
+import { avatar } from './art.js';
 
 export function exerciseRow(ex, { selected = false, count = 0, selectable = false } = {}) {
   const sub = [ex.primary, ex.equipment !== 'None' ? ex.equipment : 'Bodyweight'].join(' · ');
   return `
     <button class="ex-row ${selected ? 'selected' : ''}" data-id="${esc(ex.id)}">
-      <span class="ex-avatar">${esc(ex.name.charAt(0))}</span>
+      ${avatar(ex)}
       <span class="ex-row-text">
         <span class="ex-row-name">${esc(ex.name)}${ex.custom ? ' <em class="badge">Custom</em>' : ''}</span>
         <span class="ex-row-sub">${esc(sub)}${count ? ` · ${count}×` : ''}</span>

@@ -64,6 +64,11 @@ export function renderSettings(view) {
         <button class="list-row add-sample"><span><b>Add sample routine</b><small class="muted">“Full Body (Sample)” – for trying things out</small></span>${icon('plus')}</button>
         <button class="list-row danger delete-all"><span><b>Delete all data</b><small class="muted">Removes everything on this device</small></span>${icon('trash')}</button>
       </div>
+      <p class="hint center">Exercise pictures by
+        <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>,
+        <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noopener">Bryl Lim (Workout Guide)</a> and
+        <a href="https://github.com/InlitX/GymMane" target="_blank" rel="noopener">InlitX (GymMane)</a>, adapted for LiftLog,
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
       <p class="hint center">Made for training without limits. Unlimited routines, exercises and workouts.</p>
     </div>`;
 
