@@ -2,15 +2,28 @@
 
 import { S, saveRoutine, deleteRoutine, saveFolder, deleteFolder, swapOrder, getExercise } from './store.js';
 import { createEditor } from './editor.js';
+import { estimateRoutine } from './calc.js';
 import { startWorkout, topbar } from './workout.js';
 import { pickExercises } from './picker.js';
 import { go, back, refresh, setGuard } from './nav.js';
 import { ICONS, icon, actionSheet, confirmDialog, promptDialog, toast, emptyState, autoGrow } from './ui.js';
-import { esc, clone, uid, plural } from './util.js';
+import { esc, clone, uid, plural, fmtDuration } from './util.js';
 
 const COLLAPSE_KEY = 'liftlog.collapsedFolders';
 const collapsed = new Set((() => { try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '[]'); } catch { return []; } })());
 const saveCollapsed = () => { try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed])); } catch { /* ignore */ } };
+
+const BASIS = {
+  routine: 'based on the last times you did it',
+  own: 'based on your usual pace',
+  default: '5 min per set, adjusts to your pace after 3 workouts',
+};
+
+function estimateHtml(r, long = false) {
+  const { minutes, basis } = estimateRoutine(r);
+  if (!minutes) return '';
+  return `<span class="r-time ${minutes > 60 ? 'warn' : ''}">${icon('timer')}<span>About ${esc(fmtDuration(minutes * 60))}${long ? ` <small class="muted">(${BASIS[basis]})</small>` : ''}</span></span>`;
+}
 
 function routineCard(r) {
   const names = r.exercises.map((e) => getExercise(e.exerciseId).name);
@@ -18,7 +31,7 @@ function routineCard(r) {
   return `
     <div class="card r-card" data-id="${esc(r.id)}">
       <div class="r-card-head">
-        <button class="r-card-title" data-act="edit"><b>${esc(r.name)}</b><span class="muted small">${esc(summary)}</span></button>
+        <button class="r-card-title" data-act="edit"><b>${esc(r.name)}</b><span class="muted small">${esc(summary)}</span>${estimateHtml(r)}</button>
         <button class="icon-btn" data-act="menu" aria-label="Routine options">${ICONS.more}</button>
       </div>
       <button class="btn btn-primary btn-block" data-act="start" ${r.exercises.length ? '' : 'disabled'}>${icon('play')} Start Routine</button>
@@ -195,13 +208,17 @@ export function renderRoutineEditor(view, params) {
         <label class="field"><span>Notes</span><textarea class="input re-notes" rows="1" placeholder="Optional">${esc(draft.notes || '')}</textarea></label>
       </div>
       <p class="hint">Enter target weights and reps. When you start the routine they appear as grey hints – tap ✓ to use them.</p>
+      <p class="hint">Hold an exercise name to move it. Swipe a set to the left to delete it.</p>
+      <div class="re-time"></div>
       <div class="re-exercises"></div>
       <button class="btn btn-primary btn-block re-add">${icon('plus')} Add Exercise</button>
     </div>`;
 
+  const drawTime = () => { view.querySelector('.re-time').innerHTML = estimateHtml(draft, true); };
+  drawTime();
   const ed = createEditor(view.querySelector('.re-exercises'), draft, {
     mode: 'routine',
-    onChange: () => { dirty = true; },
+    onChange: () => { dirty = true; drawTime(); },
     emptyHtml: `<div class="empty small">${icon('exercises', 'empty-ic')}<p>Add exercises to this routine.</p></div>`,
   });
   ed.render();

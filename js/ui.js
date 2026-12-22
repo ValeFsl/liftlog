@@ -27,6 +27,7 @@ export const ICONS = {
   edit: P('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
   copy: P('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
   calendar: P('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  interval: P('<path d="M20 12a8 8 0 1 1-2.3-5.6L20 8.5"/><path d="M20 4v4.5h-4.5M12 8v4l2.5 2"/>'),
   flame: P('<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 2.5 2 3 3 .5-2 0-4 0-6z"/>'),
   weight: P('<path d="M6 8h12l2 12H4z"/><circle cx="12" cy="5" r="2"/>'),
   cloud: P('<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/><path d="M12 11v6M9.5 13.5L12 11l2.5 2.5"/>'),
@@ -48,6 +49,22 @@ export function toast(message, { type = 'info', ms = 2600 } = {}) {
   el.className = `toast show ${type}`;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.className = 'toast'; }, ms);
+}
+
+/* ---------------- undo bar ---------------- */
+
+let undoTimer;
+export function showUndo(message, onUndo) {
+  const el = document.getElementById('undo');
+  el.innerHTML = `<span>${esc(message)}</span><button type="button">Undo</button>`;
+  el.querySelector('button').addEventListener('click', () => { hideUndo(); onUndo(); });
+  el.className = 'show';
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndo, 6000);
+}
+export function hideUndo() {
+  clearTimeout(undoTimer);
+  document.getElementById('undo').className = '';
 }
 
 /* ---------------- bottom sheet ---------------- */

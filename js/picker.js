@@ -1,7 +1,7 @@
 // Exercise picker (search + filters, multi-select) and the custom exercise form.
 
 import { S, allExercises, getExercise, saveCustomExercise } from './store.js';
-import { MUSCLES, EQUIPMENT, TYPES } from './constants.js';
+import { MUSCLES, MUSCLE_GROUP, EQUIPMENT, TYPES, muscleMatches } from './constants.js';
 import { recentExerciseIds, exerciseUsage } from './calc.js';
 import { esc } from './util.js';
 import { openModal, icon, toast } from './ui.js';
@@ -20,16 +20,21 @@ export function exerciseRow(ex, { selected = false, count = 0, selectable = fals
     </button>`;
 }
 
+// "Shoulders" is both a group and, for older custom exercises, a muscle of its own.
+const isGroup = (m) => Object.values(MUSCLE_GROUP).includes(m);
+
+// With a muscle filter: exercises that mainly train this muscle come first, then those where it only helps.
 export function filterExercises(list, { q = '', muscle = '', equipment = '' }) {
   const query = q.trim().toLowerCase();
   const words = query.split(/\s+/).filter(Boolean);
   const out = list.filter((e) => {
-    if (muscle && e.primary !== muscle && !(e.secondary || []).includes(muscle)) return false;
+    if (muscle && ![e.primary, ...(e.secondary || [])].some((m) => muscleMatches(m, muscle))) return false;
     if (equipment && e.equipment !== equipment) return false;
-    const hay = `${e.name} ${e.primary} ${e.equipment}`.toLowerCase();
+    const hay = `${e.name} ${e.primary} ${MUSCLE_GROUP[e.primary] || ''} ${e.equipment}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
-  if (!query) return out;
+  const mainFirst = (l) => (muscle ? [...l.filter((e) => muscleMatches(e.primary, muscle)), ...l.filter((e) => !muscleMatches(e.primary, muscle))] : l);
+  if (!query) return mainFirst(out);
   // Best matches first: exact name, name starts with the query, a word starts with it, rest.
   const score = (e) => {
     const n = e.name.toLowerCase();
@@ -38,7 +43,16 @@ export function filterExercises(list, { q = '', muscle = '', equipment = '' }) {
     if (n.split(/[\s()\-]+/).some((w) => w.startsWith(words[0]))) return 2;
     return 3;
   };
-  return out.map((e) => [score(e), e]).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).map((x) => x[1]);
+  return mainFirst(out.map((e) => [score(e), e]).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).map((x) => x[1]));
+}
+
+// Rows of a filtered list, with headings when a muscle is selected.
+export function exerciseRows(list, muscle, rowHtml) {
+  if (!muscle) return list.map(rowHtml).join('');
+  const main = list.filter((e) => muscleMatches(e.primary, muscle));
+  const other = list.slice(main.length);
+  return (main.length ? `<div class="list-head">Main muscle: ${esc(muscle)}</div>${main.map(rowHtml).join('')}` : '')
+    + (other.length ? `<div class="list-head">${esc(muscle)} also involved</div>${other.map(rowHtml).join('')}` : '');
 }
 
 export function filterBar(state) {
@@ -50,7 +64,7 @@ export function filterBar(state) {
     <div class="filter-row">
       <select class="select filter-muscle">
         <option value="">All Muscles</option>
-        ${MUSCLES.map((m) => `<option ${m === state.muscle ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+        ${MUSCLES.map((m) => `<option value="${esc(m)}" ${m === state.muscle ? 'selected' : ''}>${esc(m)}${isGroup(m) ? ' (all)' : ''}</option>`).join('')}
       </select>
       <select class="select filter-equipment">
         <option value="">All Equipment</option>
@@ -103,7 +117,7 @@ export function pickExercises({ multi = true, title = 'Add Exercises' } = {}) {
         }
       }
       html += filtered.length
-        ? filtered.map((e) => exerciseRow(e, { selectable: true, selected: selected.includes(e.id), count: usage.get(e.id) })).join('')
+        ? exerciseRows(filtered, state.muscle, (e) => exerciseRow(e, { selectable: true, selected: selected.includes(e.id), count: usage.get(e.id) }))
         : `<div class="empty small"><p>No exercise found. Create it as a custom exercise.</p></div>`;
       listEl.innerHTML = html;
     };
@@ -173,7 +187,7 @@ export function openExerciseForm(existing = {}) {
         <label class="field"><span>Equipment</span>
           <select class="select f-equipment">${EQUIPMENT.map((e) => `<option ${e === ex.equipment ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select></label>
         <label class="field"><span>Primary muscle group</span>
-          <select class="select f-primary">${MUSCLES.map((e) => `<option ${e === ex.primary ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select></label>
+          <select class="select f-primary">${MUSCLES.map((e) => `<option value="${esc(e)}" ${e === ex.primary ? 'selected' : ''}>${esc(e)}${isGroup(e) ? ' (general)' : ''}</option>`).join('')}</select></label>
         <div class="field"><span>Other muscles (optional)</span>
           <div class="chips f-secondary">${MUSCLES.map((mu) => `<button type="button" class="chip ${ex.secondary.includes(mu) ? 'on' : ''}" data-m="${esc(mu)}">${esc(mu)}</button>`).join('')}</div></div>
         <label class="field"><span>Exercise type</span>

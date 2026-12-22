@@ -4,9 +4,16 @@ export const APP_NAME = 'LiftLog';
 
 export const MUSCLES = [
   'Abdominals', 'Abductors', 'Adductors', 'Biceps', 'Calves', 'Cardio', 'Chest', 'Forearms',
-  'Full Body', 'Glutes', 'Hamstrings', 'Lats', 'Lower Back', 'Neck', 'Quadriceps', 'Shoulders',
-  'Traps', 'Triceps', 'Upper Back', 'Other',
+  'Full Body', 'Glutes', 'Hamstrings', 'Lats', 'Lower Back', 'Neck', 'Quadriceps',
+  'Shoulders', 'Front Delts', 'Side Delts', 'Rear Delts', 'Traps', 'Triceps', 'Upper Back', 'Other',
 ];
+
+// Parts of a bigger muscle group. The group itself stays valid: custom exercises and backups from
+// before version 1.2.0 use "Shoulders", and some exercises train all three parts.
+export const MUSCLE_GROUP = { 'Front Delts': 'Shoulders', 'Side Delts': 'Shoulders', 'Rear Delts': 'Shoulders' };
+
+// Does muscle `m` count when the user asks for `wanted`? "Shoulders" includes all three parts.
+export const muscleMatches = (m, wanted) => m === wanted || MUSCLE_GROUP[m] === wanted;
 
 export const EQUIPMENT = [
   'None', 'Barbell', 'Dumbbell', 'Kettlebell', 'Machine', 'Cable', 'Plate',
@@ -85,4 +92,5 @@ export const DEFAULT_SETTINGS = {
   weeklyGoal: 3,       // workouts per week
   sound: true,         // beep when the rest timer ends
   wakeLock: true,      // keep screen on during a workout
+  interval: { work: 30, rest: 30, rounds: 10 }, // last used interval timer
 };

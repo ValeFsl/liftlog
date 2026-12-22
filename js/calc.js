@@ -65,6 +65,12 @@ export function previousSets(exerciseId, opts) {
   return sessions.length ? sessions[0].sets : [];
 }
 
+// The note written for this exercise the last time it was done ('' if there was none).
+export function lastNote(exerciseId, opts) {
+  const sessions = exerciseSessions(exerciseId, opts);
+  return sessions.filter((s) => s.workout === sessions[0].workout).map((s) => (s.ex.notes || '').trim()).find(Boolean) || '';
+}
+
 // Best values per metric from history (working sets only).
 export function bestsFor(exerciseId, opts) {
   const type = getExercise(exerciseId).type;
@@ -215,6 +221,44 @@ export function recentExerciseIds(limit = 10) {
     }
   }
   return out;
+}
+
+/* ---------------- time estimate ---------------- */
+
+// Until there are enough workouts to go by: 3 sets take about 15 minutes, rests and set-up included.
+const DEFAULT_MIN_PER_SET = 5;
+
+// Minutes per set of finished workouts. Skips tests and workouts that were left running.
+function minutesPerSet(workouts, limit) {
+  const out = [];
+  for (const w of workouts) {
+    const st = workoutStats(w);
+    const min = st.duration / 60;
+    if (st.sets >= 3 && min >= 10 && min <= 180) out.push(min / st.sets);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+const median = (list) => {
+  const s = [...list].sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+};
+
+// How long will this routine take? basis: 'routine' (last times), 'own' (own pace) or 'default'.
+export function estimateRoutine(routine) {
+  let paces = routine.id ? minutesPerSet(S.workouts.filter((w) => w.routineId === routine.id), 5) : [];
+  let basis = 'routine';
+  if (paces.length < 2) { paces = minutesPerSet(S.workouts, 10); basis = 'own'; }
+  if (paces.length < 3 && basis === 'own') { paces = [DEFAULT_MIN_PER_SET]; basis = 'default'; }
+  const pace = median(paces);
+  let min = 0;
+  for (const ex of routine.exercises) {
+    // Long timed sets (a 20 minute run) take at least their own time.
+    for (const s of ex.sets) min += Math.max(pace, (s.duration || 0) / 60);
+  }
+  return { minutes: min ? Math.max(5, Math.round(min / 5) * 5) : 0, basis };
 }
 
 /* ---------------- weeks, streak, calendar ---------------- */

@@ -9,5 +9,5 @@ License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0
 https://creativecommons.org/licenses/by-sa/4.0/
 
 Changes made for LiftLog: colours and line weight changed, frames reordered or combined into new
-picture sets, equipment added in some pictures, converted to WebP. The pictures in this folder are
+picture sets, equipment added in some pictures (such as the plates in "prone-swimmer"), converted to WebP. The pictures in this folder are
 shared under the same license.

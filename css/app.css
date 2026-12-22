@@ -1037,3 +1037,93 @@ body.aw-open .toast { bottom: calc(140px + var(--safe-bottom)); }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 .section-title.first { margin-top: 8px; }
+
+/* ---------- pages on top of a workout or routine ---------- */
+
+.page-layer { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.page-layer .page { padding-bottom: calc(40px + var(--safe-bottom)); }
+
+/* ---------- exercise cards: open, sort, swipe ---------- */
+
+.ex-head { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+button.ex-title { display: flex; flex-direction: column; justify-content: center; min-height: 48px; padding: 0 0 0 6px; border: 0; background: none; text-align: left; }
+.ex-last { display: flex; gap: 6px; padding: 4px 6px 2px; color: var(--warm); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.ex-last .ic { flex: none; height: 19px; }
+
+.sorting { overflow-anchor: none; }
+.sorting .ex-card > :not(.ex-head) { display: none; }
+.sorting .ex-card { padding-bottom: 10px; }
+.ex-card.dragging { z-index: 3; border-color: var(--accent); background: var(--surface-2); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); }
+.ex-card.dropped { animation: dropped 0.6s ease-out; }
+@keyframes dropped { from { border-color: var(--accent); background: var(--surface-2); } }
+
+.set-table { overflow: hidden; }
+.set-row { position: relative; touch-action: pan-y; }
+.set-row.swiping::after {
+  content: "Delete";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: calc(100% + 4px);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding-left: 16px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 15px;
+  font-weight: 700;
+}
+.set-row.will-delete::after { background: var(--danger); color: #fff; }
+
+#undo {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(76px + var(--safe-bottom));
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 4px 16px;
+  border-radius: 12px;
+  background: #2b303b;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px);
+  transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+}
+#undo.show { opacity: 1; visibility: visible; transform: none; }
+#undo button { min-width: 72px; min-height: 44px; border: 0; background: none; color: #7db2ff; font-size: 16px; font-weight: 700; }
+body.aw-open #undo { bottom: calc(84px + var(--safe-bottom)); }
+
+/* ---------- time estimate ---------- */
+
+.r-time { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.r-time.warn { color: var(--warm); }
+.r-time small { font-weight: 400; font-size: 13px; }
+.re-time { margin: 10px 2px; }
+
+/* ---------- interval timer ---------- */
+
+.iv-fields { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 16px; }
+.iv-field { display: grid; grid-template-columns: 1fr 48px 110px 48px; align-items: center; gap: 8px; }
+.iv-field > span { font-size: 18px; font-weight: 700; }
+.iv-field .icon-btn { width: 48px; height: 48px; background: var(--surface-2); font-size: 24px; }
+.iv-field .select { min-height: 48px; font-size: 19px; font-weight: 700; }
+.iv-run { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9vh 0 5vh; text-align: center; }
+.iv-label { font-size: 34px; font-weight: 800; }
+.iv-time { font-size: min(36vw, 160px); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.iv-round { font-size: 22px; font-weight: 700; }
+.iv-bar { width: 100%; height: 6px; margin-top: 24px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.iv-bar i { display: block; height: 100%; width: 0; background: currentColor; }
+.interval { transition: transform 0.22s ease, background 0.25s; }
+.interval[data-phase="prep"] { background: #3a2d08; }
+.interval[data-phase="work"] { background: #0c4423; }
+.interval[data-phase="rest"] { background: #10305f; }
+.interval[data-phase] .iv-run .muted { color: rgba(255, 255, 255, 0.75); }
+.interval.paused .iv-time { opacity: 0.45; }

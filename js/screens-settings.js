@@ -23,7 +23,7 @@ export function renderSettings(view) {
       <div class="card list-card">
         <button class="list-row set-rest"><span><b>Default rest timer</b><small class="muted">Used for exercises without their own rest time</small></span><span class="val">${esc(fmtRest(s.restDefault))}</span></button>
         <button class="list-row set-goal"><span><b>Weekly goal</b><small class="muted">Used for the streak</small></span><span class="val">${plural(s.weeklyGoal, 'workout')}</span></button>
-        <div class="list-row"><span><b>Rest timer sound</b><small class="muted">Beep when the rest is over (app must be open)</small></span>${toggle('sound', s.sound)}</div>
+        <div class="list-row"><span><b>Timer sounds</b><small class="muted">Rest timer and interval timer (app must be open)</small></span>${toggle('sound', s.sound)}</div>
         <button class="list-row test-sound"><span><b>Test sound</b><small class="muted">If you hear nothing: check the silent switch & volume</small></span>${icon('play')}</button>
         <div class="list-row"><span><b>Keep screen on</b><small class="muted">${wakeLockSupported() ? 'During a workout the display stays on' : 'Not supported on this device / iOS version'}</small></span>${toggle('wakeLock', s.wakeLock)}</div>
       </div>

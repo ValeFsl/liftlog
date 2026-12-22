@@ -4,9 +4,10 @@ import { S, allExercises, getExercise, deleteCustomExercise, getRestFor, setExPr
 import { TYPES, PR_METRICS, PR_LABELS, REST_OPTIONS, SET_TYPES } from './constants.js';
 import { exerciseUsage, exerciseRecords, exerciseSeries, exerciseSessions, chartMetrics, fmtMetric, fmtSet } from './calc.js';
 import { renderChart, segmented, RANGES, filterRange } from './charts.js';
-import { exerciseRow, filterBar, filterExercises, openExerciseForm } from './picker.js';
+import { exerciseRow, exerciseRows, filterBar, filterExercises, openExerciseForm } from './picker.js';
 import { artHtml, mountArt } from './art.js';
-import { topbar, bindBack } from './workout.js';
+import { topbar, renderWorkoutDetail } from './workout.js';
+import { openPage } from './page-layer.js';
 import { go, back, refresh } from './nav.js';
 import { ICONS, icon, actionSheet, confirmDialog, toast } from './ui.js';
 import { esc, fmtDate, fmtClock, fmtNum, fmtRest } from './util.js';
@@ -30,7 +31,7 @@ export function renderExercises(view) {
     let list = filterExercises(allExercises(), state);
     if (state.onlyCustom) list = list.filter((e) => e.custom);
     listEl.innerHTML = list.length
-      ? `<div class="list-head">${list.length} exercises</div>` + list.map((e) => exerciseRow(e, { count: usage.get(e.id) })).join('')
+      ? `<div class="list-head">${list.length} exercises</div>` + exerciseRows(list, state.muscle, (e) => exerciseRow(e, { count: usage.get(e.id) }))
       : `<div class="empty small"><p>${state.onlyCustom ? 'No custom exercises yet. Tap “+ Custom” to create one – as many as you like.' : 'No exercise found.'}</p></div>`;
   };
   view.querySelector('.search-input').addEventListener('input', (e) => { state.q = e.target.value; draw(); });
@@ -54,7 +55,13 @@ export function renderExercises(view) {
 
 const detailState = { tab: 'summary', metric: null, range: '3m' };
 
-export function renderExerciseDetail(view, params) {
+// Opens the same page on top of a workout or routine. Whatever is underneath stays as it is.
+export function openExercisePage(id, onClose) {
+  openPage((view, layer) => renderExerciseDetail(view, { parts: ['exercise', encodeURIComponent(id)] }, layer), onClose);
+}
+
+// `layer` is only set when the page was opened with openExercisePage().
+export function renderExerciseDetail(view, params, layer = null) {
   const id = decodeURIComponent(params.parts[1] || '');
   const ex = getExercise(id);
   const type = ex.type;
@@ -63,6 +70,7 @@ export function renderExerciseDetail(view, params) {
   const sessions = exerciseSessions(id);
   const records = exerciseRecords(id);
   const rest = getRestFor(id);
+  const redraw = layer ? layer.refresh : refresh;
 
   view.innerHTML = `
     ${topbar(ex.custom ? 'Custom Exercise' : 'Exercise', ex.custom && !ex.deleted ? `<button class="icon-btn ed-more" aria-label="More">${ICONS.more}</button>` : '')}
@@ -81,7 +89,7 @@ export function renderExerciseDetail(view, params) {
       ${segmented('tab', [['summary', 'Summary'], ['history', `History (${sessions.length})`]], detailState.tab)}
       <div class="ed-body"></div>
     </div>`;
-  bindBack(view, '/exercises');
+  view.querySelector('.topbar-left').addEventListener('click', () => (layer ? layer.back() : back('/exercises')));
   const stopArt = mountArt(view);
 
   const body = view.querySelector('.ed-body');
@@ -133,23 +141,28 @@ export function renderExerciseDetail(view, params) {
       return;
     }
     const hist = e.target.closest('.hist-card');
-    if (hist) { go(`/workout/${hist.dataset.w}`); return; }
+    if (hist) {
+      if (layer) openPage((v, l) => renderWorkoutDetail(v, { parts: ['workout', hist.dataset.w] }, l));
+      else go(`/workout/${hist.dataset.w}`);
+      return;
+    }
     if (e.target.closest('.ed-rest')) {
       const v = await actionSheet('Default Rest Timer', REST_OPTIONS.map((s) => ({ label: fmtRest(s), value: String(s), selected: s === rest })),
         { message: 'Used when you add this exercise to a workout or routine.' });
       if (v == null) return;
       await setExPref(id, { restSec: Number(v) });
-      refresh();
+      redraw();
     }
   });
   view.querySelector('.ed-more')?.addEventListener('click', async () => {
     const v = await actionSheet(ex.name, [
       { label: 'Edit Exercise', value: 'edit', icon: 'edit' },
-      { label: 'Delete Exercise', value: 'delete', icon: 'trash', danger: true },
-    ]);
+      // Not while a workout or routine that uses it is open underneath.
+      layer ? null : { label: 'Delete Exercise', value: 'delete', icon: 'trash', danger: true },
+    ].filter(Boolean));
     if (v === 'edit') {
       const saved = await openExerciseForm(ex);
-      if (saved) refresh();
+      if (saved) redraw();
     } else if (v === 'delete') {
       const inRoutines = S.routines.filter((r) => r.exercises.some((x) => x.exerciseId === id)).length;
       const ok = await confirmDialog({

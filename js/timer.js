@@ -88,31 +88,44 @@ export function unlockAudio() {
   } catch { /* audio not available */ }
 }
 
-export function beep(force = false) {
+// notes: [[start in seconds, frequency, length], …]
+function play(notes, force) {
   if (!force && !S.settings.sound) return;
   try {
     if (!audioCtx) unlockAudio();
     if (!audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state !== 'running') audioCtx.resume();
     const t0 = audioCtx.currentTime + 0.02;
-    [0, 0.22, 0.44].forEach((offset, i) => {
+    for (const [offset, freq, len] of notes) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.value = i === 2 ? 1320 : 880;
+      osc.frequency.value = freq;
       gain.gain.setValueAtTime(0.0001, t0 + offset);
       gain.gain.exponentialRampToValueAtTime(0.5, t0 + offset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + len);
       osc.connect(gain).connect(audioCtx.destination);
       osc.start(t0 + offset);
-      osc.stop(t0 + offset + 0.2);
-    });
+      osc.stop(t0 + offset + len + 0.02);
+    }
   } catch { /* ignore */ }
 }
+
+export const beep = (force = false) => play([[0, 880, 0.18], [0.22, 880, 0.18], [0.44, 1320, 0.18]], force);
+
+// Sounds of the interval timer: work = high, rest = low, tick = the last three seconds.
+const INTERVAL_SOUNDS = {
+  work: [[0, 1320, 0.45]],
+  rest: [[0, 520, 0.2], [0.24, 390, 0.4]],
+  done: [[0, 880, 0.18], [0.22, 1100, 0.18], [0.44, 1320, 0.6]],
+  tick: [[0, 800, 0.07]],
+};
+export const intervalSound = (kind) => play(INTERVAL_SOUNDS[kind]);
 
 /* ---------------- wake lock ---------------- */
 
 let sentinel = null;
+let intervalRunning = false;
 
 export const wakeLockSupported = () => 'wakeLock' in navigator;
 
@@ -134,5 +147,10 @@ export async function keepAwake(on) {
 
 // The lock is released automatically when the app goes to the background.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.active) keepAwake(true);
+  if (document.visibilityState === 'visible' && (S.active || intervalRunning)) keepAwake(true);
 });
+
+export function keepAwakeForInterval(on) {
+  intervalRunning = on;
+  return keepAwake(on || !!S.active);
+}

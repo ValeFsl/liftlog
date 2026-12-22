@@ -4,13 +4,15 @@
 //   - the routine editor (mode 'routine': target weight/reps, no checkboxes/RPE)
 // It edits `model.exercises` in place and calls opts.onChange(kind) after every change.
 
-import { avatar, hasArt, openArtSheet } from './art.js';
+import { avatar, hasArt } from './art.js';
 import { getExercise, getRestFor, setExPref } from './store.js';
 import { TYPES, REQUIRED, SET_TYPES, SUPERSET_COLORS, REST_OPTIONS, RPE_VALUES, FIELD_LABELS, PR_LABELS } from './constants.js';
 import { esc, uid, parseNum, numToInput, fmtClock, fmtRest, fmtNum } from './util.js';
-import { previousSets, prFlags } from './calc.js';
-import { actionSheet, openSheet, confirmDialog, toast, icon, ICONS, autoGrow, shake } from './ui.js';
+import { previousSets, prFlags, lastNote } from './calc.js';
+import { actionSheet, openSheet, confirmDialog, toast, icon, ICONS, autoGrow, shake, showUndo, hideUndo } from './ui.js';
 import { pickExercises } from './picker.js';
+import { openExercisePage } from './screens-exercises.js';
+import { holdToSort, swipeToDelete } from './gestures.js';
 
 export function newSet(type = 'normal') {
   return { uid: uid('s_'), type, weight: null, reps: null, duration: null, distance: null, rpe: null, done: false };
@@ -126,6 +128,7 @@ export function createEditor(container, model, opts) {
     const fields = TYPES[type].fields;
     const ss = ex.supersetId ? ssMap.get(ex.supersetId) : null;
     const labels = setLabels(ex.sets);
+    const last = mode === 'active' ? lastNote(ex.exerciseId, hist) : '';
     let head = `<div class="set-head" style="grid-template-columns:${cols(type)}"><span>SET</span>`;
     if (showPrev) head += '<span class="left">PREVIOUS</span>';
     for (const f of fields) head += `<span>${f === 'weight' ? TYPES[type].weightLabel : FIELD_LABELS[f]}</span>`;
@@ -136,13 +139,14 @@ export function createEditor(container, model, opts) {
     return `
       <section class="ex-card ${ss ? 'in-ss' : ''}" data-ex="${ex.uid}" ${ss ? `style="--ss:${ss.color}"` : ''}>
         <div class="ex-head">
-          ${hasArt(info.id) ? avatar(info, 'button', 'type="button" data-act="pictures" aria-label="Show pictures"') : ''}
-          <div class="ex-title">
-            <div class="ex-name ${info.deleted ? 'muted' : ''}">${esc(info.name)}</div>
-            ${ss ? `<div class="ss-tag">Superset ${ss.letter}</div>` : ''}
-          </div>
+          ${hasArt(info.id) ? avatar(info, 'button', 'type="button" data-act="open" aria-label="Open exercise page"') : ''}
+          <button type="button" class="ex-title" data-act="open">
+            <span class="ex-name ${info.deleted ? 'muted' : ''}">${esc(info.name)}</span>
+            ${ss ? `<span class="ss-tag">Superset ${ss.letter}</span>` : ''}
+          </button>
           <button class="icon-btn" data-act="ex-menu" aria-label="Exercise options">${ICONS.more}</button>
         </div>
+        ${last && last !== (ex.notes || '').trim() ? `<div class="ex-last">${icon('note')}<span>Last time: ${esc(last)}</span></div>` : ''}
         <textarea class="ex-notes" rows="1" placeholder="${mode === 'routine' ? 'Add routine notes here' : 'Add notes here'}…">${esc(ex.notes || '')}</textarea>
         <button class="ex-rest" data-act="rest">${icon('timer')} Rest Timer: ${esc(fmtRest(rest))}</button>
         <div class="set-table">${head}${ex.sets.map((s, i) => rowHtml(ex, s, i, labels[i], type, flags)).join('')}</div>
@@ -184,6 +188,46 @@ export function createEditor(container, model, opts) {
     return { ex, s, row, card };
   }
 
+  // Delete a set, with a few seconds to take it back.
+  function removeSet(ex, s) {
+    const i = ex.sets.indexOf(s);
+    if (i < 0) return;
+    ex.sets.splice(i, 1);
+    changed('structure');
+    renderExercise(ex.exerciseId);
+    showUndo('Set deleted', () => {
+      if (!model.exercises.includes(ex)) return;
+      ex.sets.splice(Math.min(i, ex.sets.length), 0, s);
+      changed('structure');
+      renderExercise(ex.exerciseId);
+    });
+  }
+
+  const stopSwipe = swipeToDelete(container, '.set-row', (row) => {
+    const { ex, s } = locate(row);
+    if (s) removeSet(ex, s);
+  });
+
+  const stopSort = holdToSort(container, {
+    item: '.ex-card',
+    handle: '.ex-head',
+    ignore: '[data-act="ex-menu"]',
+    onDrop(cards, card, top) {
+      const order = cards.map((c) => c.dataset.ex);
+      const moved = model.exercises.some((ex, i) => ex.uid !== order[i]);
+      if (moved) {
+        model.exercises.sort((a, b) => order.indexOf(a.uid) - order.indexOf(b.uid));
+        changed('structure');
+      }
+      render();
+      // Keep the dropped exercise where the finger left it.
+      const el = container.querySelector(`.ex-card[data-ex="${card.dataset.ex}"]`);
+      const scroller = container.closest('.aw-scroll, #view');
+      if (el && scroller) scroller.scrollTop += el.getBoundingClientRect().top - top;
+      el?.classList.add('dropped');
+    },
+  });
+
   /* ---------- events ---------- */
 
   async function onClick(e) {
@@ -194,7 +238,8 @@ export function createEditor(container, model, opts) {
     const type = getExercise(ex.exerciseId).type;
     const fields = TYPES[type].fields;
     switch (btn.dataset.act) {
-      case 'pictures': openArtSheet(getExercise(ex.exerciseId)); return;
+      // Redraw afterwards: a custom exercise can be renamed or changed on its page.
+      case 'open': openExercisePage(ex.exerciseId, () => { if (container.isConnected) render(); }); return;
       case 'check': {
         if (!s.done) {
           const i = ex.sets.indexOf(s);
@@ -235,8 +280,8 @@ export function createEditor(container, model, opts) {
         items.push({ label: 'Delete Set', value: '__delete', danger: true, icon: 'trash' });
         const v = await actionSheet('Set Type', items);
         if (!v) return;
-        if (v === '__delete') ex.sets = ex.sets.filter((x) => x !== s);
-        else s.type = v;
+        if (v === '__delete') { removeSet(ex, s); return; }
+        s.type = v;
         changed('structure');
         renderExercise(ex.exerciseId);
         break;
@@ -457,6 +502,9 @@ export function createEditor(container, model, opts) {
       if (first) setTimeout(() => first.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     },
     destroy() {
+      stopSwipe();
+      stopSort();
+      hideUndo();
       container.removeEventListener('click', onClick);
       container.removeEventListener('input', onInput);
       container.removeEventListener('focusin', onFocusIn);

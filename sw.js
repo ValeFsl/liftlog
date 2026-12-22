@@ -4,7 +4,7 @@
 // Only a changed sw.js tells the phone that new files exist.
 // Your training data is NOT stored here and is never deleted by an update.
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const CACHE = `liftlog-${VERSION}`;
 
 // Every file of the app. If you add a file, add it here too.
@@ -23,7 +23,10 @@ const FILES = [
   './js/db.js',
   './js/editor.js',
   './js/exercises-data.js',
+  './js/gestures.js',
+  './js/interval.js',
   './js/nav.js',
+  './js/page-layer.js',
   './js/picker.js',
   './js/pwa.js',
   './js/screens-exercises.js',

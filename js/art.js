@@ -2,7 +2,7 @@
 
 import { ART, EXERCISE_ART, THUMB_COLS, THUMB_ROWS, PACK_SIZE } from './art-data.js';
 import { esc } from './util.js';
-import { ICONS, openSheet } from './ui.js';
+import { ICONS } from './ui.js';
 
 const ORDER = Object.keys(ART);
 const FRAME_MS = 900;
@@ -88,11 +88,4 @@ export function mountArt(root) {
   el.querySelector('.art-main').addEventListener('click', () => (timer ? stop() : play()));
   steps.forEach((s) => s.addEventListener('click', () => { stop(); show(Number(s.dataset.i)); }));
   return stop;
-}
-
-export function openArtSheet(ex) {
-  let stop = () => {};
-  const sh = openSheet({ title: ex.name, html: `${artHtml(ex.id)}<button class="btn btn-secondary btn-block art-close">Close</button>`, onClose: () => stop() });
-  stop = mountArt(sh.body);
-  sh.body.querySelector('.art-close').addEventListener('click', () => sh.close(null));
 }

@@ -3,6 +3,7 @@
 import { S, saveMeta, getExercise } from './store.js';
 import { workoutStats, thisWeekCount, streakWeeks } from './calc.js';
 import { startWorkout } from './workout.js';
+import { openIntervalTimer } from './interval.js';
 import { backupDue, backupAgeText, exportFlow } from './backup.js';
 import { go } from './nav.js';
 import { icon, ICONS } from './ui.js';
@@ -47,6 +48,7 @@ export function renderHome(view) {
       <div class="section-title first">Quick Start</div>
       <button class="btn btn-primary btn-block btn-lg start-empty">${icon('plus')} Start Empty Workout</button>
       <button class="btn btn-secondary btn-block go-routines">${icon('routines')} Start From a Routine</button>
+      <button class="btn btn-secondary btn-block open-interval">${icon('interval')} Interval Timer</button>
       ${backupDue() ? `
         <div class="card banner warn">${icon('cloud')}<div><b>Time for a backup</b>
           <p>Last backup: ${esc(backupAgeText())}. Your data is stored only on this phone.</p>
@@ -57,7 +59,8 @@ export function renderHome(view) {
           <ol>
             <li>Start an <b>empty workout</b> below, or open <b>Routines</b> – a sample routine is waiting there (delete it any time).</li>
             <li>Enter kg and reps, then tap <b>✓</b> to complete a set. The rest timer starts automatically.</li>
-            <li>Tap a set number to change its type – <b>warm-up (W)</b>, <b>drop set (D)</b>, <b>failure (F)</b> – or to delete the set.</li>
+            <li>Tap a set number to change its type – <b>warm-up (W)</b>, <b>drop set (D)</b>, <b>failure (F)</b>. <b>Swipe a set to the left</b> to delete it.</li>
+            <li>Tap an exercise name to see its pictures and records. <b>Hold</b> it to move the exercise.</li>
             <li>Everything is saved instantly – even if you close the app mid-workout.</li>
             <li>Your data lives only on this phone: make regular <b>backups</b> in Settings.</li>
           </ol>
@@ -77,6 +80,7 @@ export function renderHome(view) {
 
   view.querySelector('.start-empty').addEventListener('click', () => startWorkout());
   view.querySelector('.go-routines').addEventListener('click', () => go('/routines'));
+  view.querySelector('.open-interval').addEventListener('click', openIntervalTimer);
   view.querySelector('.home-backup')?.addEventListener('click', exportFlow);
   view.querySelector('.welcome-ok')?.addEventListener('click', async () => {
     await saveMeta({ welcomeDismissed: true });

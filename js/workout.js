@@ -10,6 +10,8 @@ import {
   ICONS, icon, toast, actionSheet, choiceDialog, confirmDialog, alertDialog, promptDialog, openModal, autoGrow,
 } from './ui.js';
 import { pickExercises } from './picker.js';
+import { openExercisePage } from './screens-exercises.js';
+import { openIntervalTimer } from './interval.js';
 import { go, back, refresh, setGuard } from './nav.js';
 import {
   $, esc, uid, clone, fmtClock, fmtDuration, fmtDate, fmtTime, fmtNum, fmtRest, toLocalInput, fromLocalInput, parseNum, plural,
@@ -140,8 +142,12 @@ export function openActive() {
     if (ids && S.active) editor.addExercises(ids);
   });
   layer.querySelector('.aw-timer').addEventListener('click', async () => {
-    const v = await actionSheet('Start Rest Timer', REST_OPTIONS.filter(Boolean).map((s) => ({ label: fmtRest(s), value: String(s) })));
-    if (v) { timer.unlockAudio(); timer.startRest(Number(v)); }
+    const v = await actionSheet('Start Timer', [
+      { label: 'Interval Timer', value: 'interval', icon: 'interval', sub: 'Work and rest in rounds, e.g. for kettlebell swings' },
+      ...REST_OPTIONS.filter(Boolean).map((s) => ({ label: `Rest ${fmtRest(s)}`, value: String(s) })),
+    ]);
+    if (v === 'interval') openIntervalTimer();
+    else if (v) { timer.unlockAudio(); timer.startRest(Number(v)); }
   });
   layer.querySelectorAll('.rest-adj').forEach((b) => b.addEventListener('click', () => timer.adjustRest(Number(b.dataset.d))));
   layer.querySelector('.rest-skip').addEventListener('click', () => timer.skipRest());
@@ -351,14 +357,15 @@ export async function saveAsRoutine(w) {
 
 /* ---------------- past workout: detail ---------------- */
 
-export function renderWorkoutDetail(view, params) {
+// `layer` is set when the page lies on top of a running workout or a routine: then it is read-only.
+export function renderWorkoutDetail(view, params, layer = null) {
   const w = S.workouts.find((x) => x.id === params.parts[1]);
-  if (!w) { view.innerHTML = topbar('Workout') + '<div class="empty"><p>This workout no longer exists.</p></div>'; bindBack(view); return; }
+  if (!w) { view.innerHTML = topbar('Workout') + '<div class="empty"><p>This workout no longer exists.</p></div>'; bindBack(view, '/home', layer); return; }
   const st = workoutStats(w);
   const prs = prSummary(w);
   const flags = prFlags(w.exercises, { before: w.startedAt, excludeId: w.id });
   view.innerHTML = `
-    ${topbar('Workout', `<button class="icon-btn wd-more" aria-label="More">${ICONS.more}</button>`)}
+    ${topbar('Workout', layer ? '' : `<button class="icon-btn wd-more" aria-label="More">${ICONS.more}</button>`)}
     <div class="page">
       <h1 class="page-title">${esc(w.name)}</h1>
       <p class="muted">${esc(fmtDate(w.startedAt))} · ${esc(fmtTime(w.startedAt))}</p>
@@ -383,13 +390,18 @@ export function renderWorkoutDetail(view, params) {
           }).join('')}
         </div>`;
       }).join('')}
-      <div class="stack">
+      ${layer ? '' : `<div class="stack">
         <button class="btn btn-secondary btn-block wd-edit">${icon('edit')} Edit Workout</button>
         <button class="btn btn-secondary btn-block wd-routine">${icon('copy')} Save as Routine</button>
         <button class="btn btn-danger-soft btn-block wd-delete">${icon('trash')} Delete Workout</button>
-      </div>
+      </div>`}
     </div>`;
-  bindBack(view);
+  bindBack(view, '/home', layer);
+  view.querySelectorAll('.wd-ex-name').forEach((b) => b.addEventListener('click', () => {
+    if (layer) openExercisePage(b.dataset.ex);
+    else go(`/exercise/${encodeURIComponent(b.dataset.ex)}`);
+  }));
+  if (layer) return;
   const del = async () => {
     const ok = await confirmDialog({ title: 'Delete workout?', message: 'This workout and its sets will be removed permanently.', okLabel: 'Delete', danger: true });
     if (!ok) return;
@@ -410,7 +422,6 @@ export function renderWorkoutDetail(view, params) {
     if (v === 'routine') saveAsRoutine(w);
     if (v === 'delete') del();
   });
-  view.querySelectorAll('.wd-ex-name').forEach((b) => b.addEventListener('click', () => go(`/exercise/${encodeURIComponent(b.dataset.ex)}`)));
 }
 
 /* ---------------- past workout: edit ---------------- */
@@ -482,6 +493,6 @@ export function topbar(title, rightHtml = '', leftLabel = '') {
     </header>`;
 }
 
-export function bindBack(view, fallback = '/home') {
-  view.querySelector('.topbar-left')?.addEventListener('click', () => back(fallback));
+export function bindBack(view, fallback = '/home', layer = null) {
+  view.querySelector('.topbar-left')?.addEventListener('click', () => (layer ? layer.back() : back(fallback)));
 }

@@ -200,6 +200,7 @@ export const ART = {
   'kb-high-pull': [2, 249, 496],
   'kb-thruster': [3, 158, 496],
   'kb-push-press': [3, 276, 496],
+  'prone-swimmer': [2, 496, 449],
 };
 
 // Exercise id -> [picture set, optional hint shown below the pictures].
@@ -429,4 +430,5 @@ export const EXERCISE_ART = {
   'kettlebell-high-pull': ["kb-high-pull"],
   'kettlebell-thruster': ["kb-thruster", "Squat, stand up fast and press in one movement."],
   'kettlebell-push-press': ["kb-push-press", "Dip your knees slightly first, then use your legs to drive the kettlebells up."],
+  'prone-swimmer-plate': ["prone-swimmer"],
 };
